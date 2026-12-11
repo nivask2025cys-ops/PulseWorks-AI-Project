@@ -12,23 +12,16 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run ESLint
-        run: npm run lint
-
-      - name: Build frontend
-        run: npm run build
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
 
   backend:
     name: Backend Tests and Audit
@@ -39,31 +32,21 @@ jobs:
         working-directory: server
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: server/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
+      - run: npm ci
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
 
-      - name: Run Jest tests
-        run: npm test
-
-      - name: Security audit
-        run: npm audit --omit=dev --audit-level=high
-
-    snyk:
+  snyk:
     name: Snyk Security Scan
     runs-on: ubuntu-latest
-
-    env:
-      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 
     steps:
       - uses: actions/checkout@v4
@@ -73,16 +56,17 @@ jobs:
           node-version: 22
 
       - name: Scan dependencies
-        if: env.SNYK_TOKEN != ''
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: |
-          npx snyk test --file=package.json --severity-threshold=high
-          npx snyk test --file=server/package.json --severity-threshold=high
+          if [ -z "$SNYK_TOKEN" ]; then
+            echo "SNYK_TOKEN is missing"
+            exit 1
+          fi
+          npx --yes snyk test --file=package.json --severity-threshold=high
+          npx --yes snyk test --file=server/package.json --severity-threshold=high
 
-      - name: Report missing Snyk token
-        if: env.SNYK_TOKEN == ''
-        run: echo "SNYK_TOKEN is not configured"
-
-    deploy:
+  deploy:
     name: Deploy to Render and Vercel
     runs-on: ubuntu-latest
     needs: [frontend, backend, snyk]
@@ -94,20 +78,18 @@ jobs:
         env:
           DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
-          if [ -n "$DEPLOY_HOOK" ]; then
-            curl -fsS -X POST "$DEPLOY_HOOK"
-          else
+          if [ -z "$DEPLOY_HOOK" ]; then
             echo "RENDER_DEPLOY_HOOK is missing"
             exit 1
           fi
+          curl -fsS -X POST "$DEPLOY_HOOK"
 
       - name: Deploy frontend to Vercel
         env:
           DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: |
-          if [ -n "$DEPLOY_HOOK" ]; then
-            curl -fsS -X POST "$DEPLOY_HOOK"
-          else
+          if [ -z "$DEPLOY_HOOK" ]; then
             echo "VERCEL_DEPLOY_HOOK is missing"
             exit 1
           fi
+          curl -fsS -X POST "$DEPLOY_HOOK"
