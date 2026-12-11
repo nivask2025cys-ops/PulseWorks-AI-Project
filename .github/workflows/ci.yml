@@ -44,7 +44,7 @@ jobs:
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high
 
-  snyk:
+    snyk:
     name: Snyk Security Scan
     runs-on: ubuntu-latest
 
@@ -54,8 +54,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Scan dependencies
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        run: npm ci
+        working-directory: server
+
+      - name: Scan frontend and backend
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: |
@@ -63,6 +71,7 @@ jobs:
             echo "SNYK_TOKEN is missing"
             exit 1
           fi
+
           npx --yes snyk test --file=package.json --severity-threshold=high
           npx --yes snyk test --file=server/package.json --severity-threshold=high
 
