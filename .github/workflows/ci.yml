@@ -10,7 +10,6 @@ jobs:
   frontend:
     name: Frontend Build and Lint
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
@@ -26,11 +25,9 @@ jobs:
   backend:
     name: Backend Tests and Audit
     runs-on: ubuntu-latest
-
     defaults:
       run:
         working-directory: server
-
     steps:
       - uses: actions/checkout@v4
 
@@ -44,10 +41,9 @@ jobs:
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high
 
-    snyk:
+  snyk:
     name: Snyk Security Scan
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
@@ -63,7 +59,7 @@ jobs:
         run: npm ci
         working-directory: server
 
-      - name: Scan frontend and backend
+      - name: Scan dependencies
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: |
@@ -71,7 +67,6 @@ jobs:
             echo "SNYK_TOKEN is missing"
             exit 1
           fi
-
           npx --yes snyk test --file=package.json --severity-threshold=high
           npx --yes snyk test --file=server/package.json --severity-threshold=high
 
@@ -79,9 +74,7 @@ jobs:
     name: Deploy to Render and Vercel
     runs-on: ubuntu-latest
     needs: [frontend, backend, snyk]
-
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
     steps:
       - name: Deploy backend to Render
         env:
