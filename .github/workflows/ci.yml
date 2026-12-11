@@ -58,9 +58,12 @@ jobs:
       - name: Security audit
         run: npm audit --omit=dev --audit-level=high
 
-  snyk:
+    snyk:
     name: Snyk Security Scan
     runs-on: ubuntu-latest
+
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 
     steps:
       - uses: actions/checkout@v4
@@ -70,12 +73,14 @@ jobs:
           node-version: 22
 
       - name: Scan dependencies
-        if: ${{ secrets.SNYK_TOKEN != '' }}
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        if: env.SNYK_TOKEN != ''
         run: |
           npx snyk test --file=package.json --severity-threshold=high
           npx snyk test --file=server/package.json --severity-threshold=high
+
+      - name: Report missing Snyk token
+        if: env.SNYK_TOKEN == ''
+        run: echo "SNYK_TOKEN is not configured"
 
     deploy:
     name: Deploy to Render and Vercel
