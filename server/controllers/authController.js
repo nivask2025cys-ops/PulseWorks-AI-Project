@@ -13,6 +13,11 @@ const publicUser = (user) => ({
 });
 
 function createToken(user) {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    const error = new Error("Authentication is not configured.");
+    error.status = 503;
+    throw error;
+  }
   return jwt.sign(
     {
       sub: user._id.toString(),
@@ -66,6 +71,7 @@ exports.register = async (req, res, next) => {
       passwordHash,
     });
 
+    res.cookie('pulseworks_token', createToken(user), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax', maxAge: 24 * 60 * 60 * 1000, path: '/' });
     res.status(201).json({
       message: "Account created successfully.",
       token: createToken(user),
@@ -116,11 +122,14 @@ exports.login = async (req, res, next) => {
       });
     }
 
+    const token = createToken(user);
+    res.cookie('pulseworks_token', token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax', maxAge: 24 * 60 * 60 * 1000, path: '/' });
     res.json({
-      token: createToken(user),
+      token,
       user: publicUser(user),
     });
   } catch (error) {
     next(error);
   }
 };
+exports.logout = async (_req, res) => { res.clearCookie('pulseworks_token', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax', path: '/' }); res.json({ message: 'Logged out.' }); };

@@ -11,6 +11,8 @@ import { AdminDashboardPage } from './pages/AdminDashboardPage.jsx'
 import { UserManagementPage } from './pages/UserManagementPage.jsx'
 import { TasksPage } from './pages/TasksPage.jsx'
 import { TeamsPage } from './pages/TeamsPage.jsx'
+import { ProjectsPage } from './pages/ProjectsPage.jsx'
+import { DocumentsPage } from './pages/DocumentsPage.jsx'
 import { NotificationCenter } from './components/NotificationCenter.jsx'
 
 function ScrollToTop() {
@@ -42,6 +44,8 @@ export function App() {
 
         <Route path="/employees" element={<EmployeesPage />} />
         <Route path="/teams" element={<TeamsPage />} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/documents" element={<DocumentsPage />} />
         <Route path="/tasks" element={<TasksPage />} />
 
         <Route path="/ai-chat" element={<AIChatPage />} />

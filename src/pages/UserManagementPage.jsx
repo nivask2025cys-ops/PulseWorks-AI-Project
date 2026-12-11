@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 const API_URL = (
-  import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+  import.meta.env.VITE_API_URL || '/api'
 ).replace(/\/$/, '') + '/users'
 
 export function UserManagementPage() {
@@ -272,6 +272,7 @@ export function UserManagementPage() {
               <option value="">All Roles</option>
               <option value="admin">Admin</option>
               <option value="hr">HR</option>
+              <option value="manager">Manager</option>
               <option value="employee">Employee</option>
             </select>
 
@@ -364,6 +365,7 @@ export function UserManagementPage() {
                         >
                           <option value="admin">Admin</option>
                           <option value="hr">HR</option>
+              <option value="manager">Manager</option>
                           <option value="employee">Employee</option>
                         </select>
                       </td>

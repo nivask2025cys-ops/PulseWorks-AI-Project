@@ -11,7 +11,7 @@ import {
   Label,
 } from '../components/ui.jsx'
 
-const API = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '')
+const API = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
 
 async function authRequest(path, values) {
   let response
@@ -23,7 +23,7 @@ async function authRequest(path, values) {
       body: JSON.stringify(values),
     })
   } catch {
-    throw new Error('Cannot reach the server. Make sure the backend is running at http://localhost:5000.')
+    throw new Error('Cannot reach the API. Check that the backend is running and try again.')
   }
 
   const data = await response.json().catch(() => ({}))

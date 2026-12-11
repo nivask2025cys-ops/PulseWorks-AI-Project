@@ -11,10 +11,13 @@ import {
   X,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { z } from 'zod'
 
 const API = (
-  import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+  import.meta.env.VITE_API_URL || '/api'
 ).replace(/\/$/, '')
+
+const taskSchema = z.object({ title: z.string().trim().min(3, 'Task title must contain at least 3 characters.'), description: z.string().trim().min(1, 'Description is required.'), assignedTo: z.string().min(1, 'Choose an employee.'), priority: z.enum(['low', 'medium', 'high', 'urgent']), status: z.enum(['todo', 'in-progress', 'review', 'completed']), dueDate: z.string().min(1, 'Due date is required.'), project: z.string().optional() })
 
 const emptyForm = {
   title: '',
@@ -74,7 +77,7 @@ function formatDate(value) {
 export function TasksPage() {
   const role = getCurrentUserRole()
 
-  const canManageTasks = ['admin', 'hr'].includes(role)
+  const canManageTasks = ['admin', 'hr', 'manager'].includes(role)
   const canDeleteTasks = role === 'admin'
 
   const [tasks, setTasks] = useState([])
@@ -91,6 +94,7 @@ export function TasksPage() {
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [summarizing, setSummarizing] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
@@ -161,11 +165,24 @@ export function TasksPage() {
     setForm(emptyForm)
   }
 
+  const summarizeDescription = async () => {
+    if (!form.description.trim()) { setError('Enter a task description before generating a summary.'); return }
+    setSummarizing(true); setError('')
+    try {
+      const response = await apiRequest('ai', '/summarize', { method: 'POST', body: JSON.stringify({ description: form.description }) })
+      setForm(previous => ({ ...previous, description: response.summary || previous.description }))
+    } catch (err) { setError(err.message) } finally { setSummarizing(false) }
+  }
+
   const handleSubmit = async (event) => {
     event.preventDefault()
 
-    setSaving(true)
     setError('')
+    if (canManageTasks) {
+      const validation = taskSchema.safeParse(form)
+      if (!validation.success) { setError(validation.error.issues[0]?.message || 'Please check the task fields.'); return }
+    }
+    setSaving(true)
 
     try {
       const body = canManageTasks
@@ -572,6 +589,7 @@ export function TasksPage() {
                       placeholder="Describe the task..."
                       className="w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-indigo-500"
                     />
+                    <button type="button" onClick={summarizeDescription} disabled={summarizing || !form.description.trim()} className="mt-2 rounded-lg border border-indigo-200 px-3 py-2 text-xs font-medium text-indigo-700 disabled:opacity-50">{summarizing ? 'Generating summary...' : 'Generate AI summary'}</button>
                   </label>
 
                   <label className="block">

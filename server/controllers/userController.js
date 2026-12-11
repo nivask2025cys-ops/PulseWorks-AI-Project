@@ -22,7 +22,7 @@ exports.getUsers = async (req, res, next) => {
       ];
     }
 
-    if (["admin", "hr", "employee"].includes(role)) {
+    if (["admin", "hr", "manager", "employee"].includes(role)) {
       filter.role = role;
     }
 
@@ -94,7 +94,7 @@ exports.updateUserRole = async (req, res, next) => {
       return res.status(400).json({ error: "Invalid user ID." });
     }
 
-    if (!["admin", "hr", "employee"].includes(role)) {
+    if (!["admin", "hr", "manager", "employee"].includes(role)) {
       return res.status(400).json({ error: "Invalid role." });
     }
 

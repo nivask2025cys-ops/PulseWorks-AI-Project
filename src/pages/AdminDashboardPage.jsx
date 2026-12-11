@@ -9,10 +9,13 @@ import {
   ArrowRight,
   UserCheck,
   UserX,
+  ClipboardList,
+  FolderKanban,
+  UsersRound,
 } from 'lucide-react'
 
 const API_URL = (
-  import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+  import.meta.env.VITE_API_URL || '/api'
 ).replace(/\/$/, '') + '/users'
 
 const dashboardItems = [
@@ -21,6 +24,24 @@ const dashboardItems = [
     description: 'View and manage employee records.',
     icon: Users,
     path: '/employees',
+  },
+  {
+    title: 'Task Management',
+    description: 'Create, assign, update and manage employee tasks.',
+    icon: ClipboardList,
+    path: '/tasks',
+  },
+  {
+    title: 'Project Management',
+    description: 'Create projects, assign teams and track project progress.',
+    icon: FolderKanban,
+    path: '/projects',
+  },
+  {
+    title: 'Team Management',
+    description: 'Create teams, assign team leaders and manage members.',
+    icon: UsersRound,
+    path: '/teams',
   },
   {
     title: 'Gemini AI Assistant',
@@ -153,7 +174,7 @@ export function AdminDashboardPage() {
           </h2>
 
           <p className="mt-2 text-slate-500">
-            Manage your workforce, AI tools, users and security.
+            Manage your workforce, projects, tasks, teams, AI tools and security.
           </p>
         </div>
 

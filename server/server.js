@@ -1,6 +1,13 @@
-require("dotenv").config();
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, ".env") });
+
+const clientOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 const express = require("express");
+const helmet = require("helmet");
 const http = require("http");
 const jwt = require("jsonwebtoken");
 const { Server } = require("socket.io");
@@ -18,17 +25,19 @@ const userRoutes = require("./routes/userRoutes");
 const teamRoutes = require("./routes/teamRoutes");
 const projectRoutes = require("./routes/projectRoutes");
 const taskRoutes = require("./routes/taskRoutes");
+const documentRoutes = require("./routes/documentRoutes");
 
 const app = express();
 const httpServer = http.createServer(app);
 const io = new Server(httpServer, {
-  cors: { origin: process.env.CLIENT_ORIGIN || "http://localhost:5173", methods: ["GET", "POST", "PATCH", "PUT", "DELETE"] },
+  cors: { origin: clientOrigins, credentials: true, methods: ["GET", "POST", "PATCH", "PUT", "DELETE"] },
 });
 global.io = io;
 
 io.use(async (socket, next) => {
   try {
-    const token = socket.handshake.auth?.token;
+    const cookieToken = (socket.handshake.headers.cookie || '').split(';').map(v => v.trim()).find(v => v.startsWith('pulseworks_token='))?.slice('pulseworks_token='.length);
+    const token = socket.handshake.auth?.token || cookieToken;
     if (!token) return next(new Error("Authentication required"));
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.sub).select("_id role isActive");
@@ -47,11 +56,8 @@ io.on("connection", socket => {
 const PORT = process.env.PORT || 5000;
 
 // Middleware
-app.use(
-  cors({
-    origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
-  })
-);
+app.use(helmet());
+app.use(cors({ origin: clientOrigins, credentials: true }));
 
 app.use(express.json());
 
@@ -77,6 +83,8 @@ app.get("/api/health", (_req, res) => {
 
 // Upload routes
 app.use("/api/uploads", uploadRoutes);
+app.use("/api/files", documentRoutes);
+app.use("/api/document-qa", documentRoutes);
 
 // Notifications (JWT protected)
 app.use("/api/notifications", notificationRoutes);
@@ -187,20 +195,29 @@ app.use((err, _req, res, _next) => {
 // Start server
 async function start() {
   if (!process.env.MONGODB_URI) {
-    console.error("MONGODB_URI is missing. Check server/.env.");
-    process.exit(1);
+    console.error("MONGODB_URI is missing. Check server/.env. Running in degraded mode.");
   }
 
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    console.error("JWT_SECRET must be at least 32 characters in server/.env. Authentication is unavailable.");
+  }
+
+  if (
+    process.env.MONGODB_URI &&
+    /^(?:MONGODB_URI\s*=)/i.test(process.env.MONGODB_URI)
+  ) {
     console.error(
-      "JWT_SECRET must be at least 32 characters in server/.env."
+      "MONGODB_URI is malformed. Put only the mongodb:// or mongodb+srv:// URI in server/.env."
     );
-    process.exit(1);
   }
 
   httpServer.listen(PORT, () => {
     console.log(`API and Socket.IO running at http://localhost:${PORT}`);
   });
+
+  if (!process.env.MONGODB_URI || /^(?:MONGODB_URI\s*=)/i.test(process.env.MONGODB_URI)) {
+    return;
+  }
 
   try {
     await mongoose.connect(process.env.MONGODB_URI, {

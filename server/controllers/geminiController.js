@@ -54,3 +54,19 @@ const chatWithGemini = async (req, res) => {
 };
 
 module.exports = { chatWithGemini };
+
+const summarizeTask = async (req, res) => {
+  try {
+    const description = typeof req.body.description === 'string' ? req.body.description.trim() : '';
+    if (!description || description.length > 6000) return res.status(400).json({ error: 'Task description is required and must be at most 6000 characters.' });
+    if (!process.env.GEMINI_API_KEY) return res.status(503).json({ error: 'Gemini API key is not configured.' });
+    const { GoogleGenAI } = await import('@google/genai');
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const response = await ai.models.generateContent({ model: 'gemini-3.5-flash-lite', contents: `Summarize this work task in 2-4 concise sentences. Preserve deliverables, constraints, and important actions. Do not invent details.\n\n${description}` });
+    res.json({ summary: response.text });
+  } catch (error) {
+    console.error('Task summary error:', error.message);
+    res.status(502).json({ error: 'Unable to summarize this task right now.' });
+  }
+};
+module.exports.summarizeTask = summarizeTask;

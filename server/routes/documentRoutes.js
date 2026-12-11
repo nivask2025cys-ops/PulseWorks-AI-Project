@@ -1,0 +1,12 @@
+const express = require('express');
+const rateLimit = require('express-rate-limit');
+const auth = require('../middleware/authMiddleware');
+const controller = require('../controllers/documentController');
+const router = express.Router();
+const aiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 15, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many document questions. Try again later.' } });
+router.use(auth);
+router.post('/upload', controller.uploadMiddleware, controller.uploadDocument, controller.uploadErrorHandler);
+router.get('/', controller.listDocuments);
+router.post('/ask', aiLimiter, controller.askDocument);
+router.delete('/:id', controller.deleteDocument);
+module.exports = router;

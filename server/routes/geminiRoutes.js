@@ -6,6 +6,7 @@ const router = express.Router();
 const authMiddleware = require("../middleware/authMiddleware");
 const {
   chatWithGemini,
+  summarizeTask,
 } = require("../controllers/geminiController");
 
 const geminiLimiter = rateLimit({
@@ -20,5 +21,6 @@ const geminiLimiter = rateLimit({
 });
 
 router.post("/chat", authMiddleware, geminiLimiter, chatWithGemini);
+router.post("/summarize", authMiddleware, geminiLimiter, summarizeTask);
 
 module.exports = router;

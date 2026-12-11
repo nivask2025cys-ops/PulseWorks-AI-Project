@@ -23,13 +23,13 @@ router.get(
 // Create and update projects
 router.post(
   "/",
-  authorizeRoles("admin", "hr"),
+  authorizeRoles("admin", "hr", "manager"),
   controller.createProject
 );
 
 router.put(
   "/:id",
-  authorizeRoles("admin", "hr"),
+  authorizeRoles("admin", "hr", "manager"),
   controller.updateProject
 );
 

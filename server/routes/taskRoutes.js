@@ -24,7 +24,7 @@ router.get(
 // Create tasks
 router.post(
   "/",
-  authorizeRoles("admin", "hr"),
+  authorizeRoles("admin", "hr", "manager"),
   controller.createTask
 );
 

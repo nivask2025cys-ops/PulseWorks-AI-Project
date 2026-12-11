@@ -12,8 +12,8 @@ router.get("/", authorizeRoles("admin", "hr", "employee"), controller.getTeams);
 router.get("/:id", authorizeRoles("admin", "hr", "employee"), controller.getTeamById);
 
 // Create and update teams
-router.post("/", authorizeRoles("admin", "hr"), controller.createTeam);
-router.put("/:id", authorizeRoles("admin", "hr"), controller.updateTeam);
+router.post("/", authorizeRoles("admin", "hr", "manager"), controller.createTeam);
+router.put("/:id", authorizeRoles("admin", "hr", "manager"), controller.updateTeam);
 
 // Delete teams
 router.delete("/:id", authorizeRoles("admin"), controller.deleteTeam);

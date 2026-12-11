@@ -44,7 +44,7 @@ The API starts at `http://localhost:5000`. Check `http://localhost:5000/api/heal
 
 ## 3. Start the frontend
 
-Open a second terminal in the `pulseworkai` folder:
+Open a second terminal in the project root:
 
 ```bash
 npm install
@@ -99,3 +99,32 @@ Use Node.js 20.19+ (or 22.12+) and MongoDB.
 The API uses Socket.IO on the same port as Express. Authenticated browser sessions receive persisted notifications at `/api/notifications` and live `notification:new` events. Deleting tasks, projects, teams, employees, or user accounts creates a notification for relevant administrators/HR users; task assignees also receive task notifications when their account is linked to an employee record.
 
 Never commit `server/.env`. The supplied `.env.example` contains placeholders only.
+
+## Added modules and setup notes
+
+### Projects
+- Open `/projects` to create, view, update, search, and delete projects.
+- Project creation requires an active team. Admin/HR/Manager roles can create and update; only Admin can delete.
+
+### Document Q&A (RAG)
+- Open `/documents` to upload a text-based PDF and ask questions against indexed workspace documents.
+- API endpoints: `POST /api/files/upload`, `GET /api/files`, `DELETE /api/files/:id`, and `POST /api/document-qa/ask`.
+- PDF text is parsed, split into overlapping chunks, embedded with Gemini `gemini-embedding-001`, and stored in Pinecone. Queries include a Pinecone metadata filter for `tenantId`.
+- Existing accounts without an explicit `tenantId` are isolated to their own user ID. To share a tenant across users, assign the same trusted `tenantId` to those users through a controlled administrative process.
+- Create a Pinecone dense-vector index using cosine similarity and **3072 dimensions** to match the Gemini embedding output.
+- Add `PINECONE_API_KEY` and `PINECONE_INDEX` to `server/.env` and Render environment variables. Existing `GEMINI_API_KEY` and Cloudinary credentials are also required.
+- Only PDF text is indexed; scanned image-only PDFs need OCR, which is not included.
+
+### Security and CI
+- Helmet security headers, strict configured CORS origin with credentials, JWT HttpOnly cookie support, and AI/document-question rate limits are configured.
+- The bearer-token flow is retained for compatibility with existing screens; migrating all existing frontend session-token storage to cookie-only auth remains a required security hardening step before treating the app as fully HttpOnly-cookie-only.
+- GitHub Actions workflow: `.github/workflows/ci.yml`. Add a repository secret named `SNYK_TOKEN` to enable Snyk scanning.
+- Backend tests are configured with Jest. Run `npm install` in both the repository root and `server`, then `npm test` from `server`.
+
+### Local setup
+1. Copy `server/.env.example` to `server/.env` and fill in valid credentials locally. Never commit `.env`.
+2. In the repository root run `npm install` and `npm run dev`.
+3. In `server` run `npm install` and `npm start`.
+4. Configure `VITE_API_URL` to the backend API base URL when deploying the frontend.
+
+The application still requires live provider credentials, a correctly configured Atlas database, a Pinecone index, Cloudinary configuration, and deployment-specific environment settings. Those external services cannot be provisioned or verified from this source archive alone.
